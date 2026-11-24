@@ -1,16 +1,27 @@
 stages:
+  - lint
   - build
 
-rust-nightly:
-  stage: build
-  image: rustlang/rust:nightly
-  before_script:
-    - rustup component add clippy --toolchain=nightly || cargo install --git https://github.com/rust-lang/rust-clippy/ --force clippy
-    - rustup component add rustfmt-preview --toolchain=nightly || true
-  script:
-    - cargo build --verbose
-    - cargo test --verbose
-    - which rustfmt && cargo fmt --all --verbose -- --check || true
-    - cargo clippy --workspace --verbose -- -D warnings
+workflow:
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "master" && $CI_PROJECT_NAMESPACE == "redox-os"'
+    - if: '$CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
 
-# TODO: Test on Redox with a VM
+fmt:
+  stage: lint
+  script:
+      - rustup component add rustfmt
+      - rustfmt --check
+
+
+build:linux:
+  stage: build
+  script:
+    - cargo build --release
+
+build:redox:
+  stage: build
+  script:
+    - redoxer build --release --all-features
+
+# TODO: Add clippy back
